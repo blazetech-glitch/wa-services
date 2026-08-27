@@ -262,3 +262,9 @@ export function createNextStepSummary(input: AppealCase) {
 
   return `Recommended official next step\n\n${profile.actionLabel}\n\n${profile.actionSummary}\n\nChecklist\n${profile.checklist.map((item, index) => `${index + 1}. ${item}`).join("\n")}\n\nOfficial guidance: ${profile.helpUrl}\n\nBlaze Tech cannot bypass or remove a ban, submit a request for you, or guarantee any outcome.`;
 }
+
+export function createReviewEmailLink(draft: string, categoryLabel: string) {
+  const subject = `Request for review — ${categoryLabel}`;
+  const body = `${draft}\n\nNote: I will submit this only through an official WhatsApp support route that is available for my account. I understand that an email draft does not expedite or guarantee a review.`;
+  return `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}

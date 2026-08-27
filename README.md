@@ -27,6 +27,10 @@ The case builder now asks the user to select the **exact type of in-app status**
 | WhatsApp Business app or Business Platform enforcement | Creates a local business-context draft and links to the matching official policy route. | Use the review path in the Business app if offered, or the official Business Platform policy-enforcement guidance.[8] |
 | No Request review option / final ban | Provides a no-draft final-status checklist. | Do not attempt to bypass the decision or use third-party “unban” services.[3] |
 
+## Final support handoff
+
+When the selected status may have a review route, the final step offers two **user-controlled** actions. **Open official guidance** first shows a confirmation dialog and then opens the matched WhatsApp or Meta guidance in a new tab; it never sends the draft or submits an appeal. **Open email draft** opens the user’s local email client with an unaddressed draft only. The user must independently confirm that a recipient is published by an official WhatsApp source before adding it. The app never assumes an email address, sends mail, claims that email expedites a review, or implies a specific outcome. WhatsApp’s account-ban guidance states that contacting WhatsApp outside the review process does not expedite a decision.[3]
+
 ## Local development
 
 Use Node.js 22 and pnpm 10 to match the project’s declared runtime. Install dependencies and start the development server with the following commands:

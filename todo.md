@@ -20,3 +20,7 @@
 - [x] Show active-account guidance and category-specific official next steps from the status checker.
 - [x] Embed the compact classic centered rotating loader within the hero area rather than fixed over the viewport, while retaining its reduced-motion fallback.
 - [x] Re-test the embedded loader, status-checker classification, accessibility, and responsive presentation, then save an updated checkpoint.
+- [x] Add a user-confirmed final-step handoff that opens official WhatsApp support guidance and never auto-submits an appeal.
+- [x] Add a local review-ready email draft action with accuracy, policy-compliance, and no-guarantee language; do not claim it expedites review.
+- [ ] Attempt an authorized push to the user-provided GitHub repository after checking repository access.
+- [ ] Test the updated final-step flow and save a new project checkpoint.

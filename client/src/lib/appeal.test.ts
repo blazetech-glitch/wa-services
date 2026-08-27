@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createAppealDraft, createNextStepSummary, getBanProfile, getStatusCheckResult, validateAppealCase } from "./appeal";
+import { createAppealDraft, createNextStepSummary, createReviewEmailLink, getBanProfile, getStatusCheckResult, validateAppealCase } from "./appeal";
 
 const validCase = {
   phoneNumber: "+1 555 010 2020",
@@ -49,5 +49,13 @@ describe("appeal drafting safeguards and ban categories", () => {
     expect(activeResult?.summary).toContain("does not contact WhatsApp");
     expect(temporaryBanResult?.profile?.canPrepareReview).toBe(false);
     expect(temporaryBanResult?.summary).toContain("official app");
+  });
+
+  it("builds a review-ready email composer link without preselecting an unverified recipient", () => {
+    const link = createReviewEmailLink("Hello WhatsApp Support", "Request review available");
+
+    expect(link).toMatch(/^mailto:\?subject=/);
+    expect(link).toContain("Hello%20WhatsApp%20Support");
+    expect(link).not.toContain("@");
   });
 });

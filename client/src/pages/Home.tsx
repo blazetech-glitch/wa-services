@@ -8,16 +8,19 @@ import {
   ExternalLink,
   FileText,
   LockKeyhole,
+  Mail,
   RefreshCcw,
+  Send,
   ShieldAlert,
   ShieldCheck,
   Sparkles,
   Terminal,
   TriangleAlert,
+  X,
   Zap,
 } from "lucide-react";
 import { toast } from "sonner";
-import { BAN_PROFILES, STATUS_CHECK_OPTIONS, type AppealCase, type BanType, type StatusCheckId, createAppealDraft, createNextStepSummary, getBanProfile, getStatusCheckResult, normalizePhoneNumber, validateAppealCase } from "@/lib/appeal";
+import { BAN_PROFILES, STATUS_CHECK_OPTIONS, type AppealCase, type BanType, type StatusCheckId, createAppealDraft, createNextStepSummary, createReviewEmailLink, getBanProfile, getStatusCheckResult, normalizePhoneNumber, validateAppealCase } from "@/lib/appeal";
 import WelcomeScreen from "@/components/WelcomeScreen";
 
 const initialCase: AppealCase = {
@@ -43,6 +46,7 @@ export default function Home() {
   const [caseData, setCaseData] = useState<AppealCase>(initialCase);
   const [draft, setDraft] = useState("");
   const [errors, setErrors] = useState<Partial<Record<keyof AppealCase, string>>>({});
+  const [handoffOpen, setHandoffOpen] = useState(false);
 
   const progress = `${(activeStep / steps.length) * 100}%`;
   const authorizationComplete = caseData.isAccountOwner && caseData.informationAccurate && caseData.understandsLimits;
@@ -97,6 +101,21 @@ export default function Home() {
     setDraft("");
     setActiveStep(1);
     toast.message("Local case details cleared.");
+  };
+
+  const openReviewEmail = () => {
+    if (!draft || !banProfile?.canPrepareReview) return;
+    window.location.href = createReviewEmailLink(draft, banProfile.shortLabel);
+    toast.message("A local email draft has been opened. Add a recipient only from an official WhatsApp source.");
+  };
+
+  const openOfficialGuidance = () => {
+    const url = banProfile?.helpUrl ?? "https://faq.whatsapp.com/";
+    const opened = window.open(url, "_blank", "noopener,noreferrer");
+    if (!opened) {
+      toast.error("Your browser blocked the new tab. Please use the official guidance link directly.");
+    }
+    setHandoffOpen(false);
   };
 
   const useMatchedStatus = () => {
@@ -246,7 +265,7 @@ export default function Home() {
 
               {activeStep === 4 && <section aria-labelledby="draft-step-title">
                 <div className="form-title"><span className="form-number">04</span><div><p className="micro-label">LOCAL DRAFT OUTPUT</p><h3 id="draft-step-title">Review before you contact support</h3></div></div>
-                {draft ? <><p className="mt-5 text-sm leading-6 text-[#afb1c9]">{banProfile?.canPrepareReview ? "Read this for accuracy, then use it only in the review route that WhatsApp makes available for your number. Blaze Tech cannot send it for you." : "This matched official workflow is based on the category you selected. Follow the listed steps and official documentation rather than pursuing third-party removal services."}</p><pre className="draft-output mt-7 whitespace-pre-wrap">{draft}</pre><div className="form-actions flex-wrap"><button type="button" onClick={() => setActiveStep(3)} className="back-button"><ChevronLeft size={16} /> EDIT STATUS</button><div className="flex flex-wrap gap-3"><button type="button" onClick={copyDraft} className="quiet-button"><Clipboard size={16} /> COPY {banProfile?.canPrepareReview ? "DRAFT" : "STEPS"}</button><a className="neon-button" href={banProfile?.helpUrl ?? "https://faq.whatsapp.com/"} target="_blank" rel="noreferrer">OFFICIAL GUIDANCE <ExternalLink size={15} /></a></div></div></> : <div className="empty-draft"><TriangleAlert size={24} /><p>No guidance is available yet. Complete the authorization step to continue.</p><button type="button" onClick={() => setActiveStep(3)} className="quiet-button">RETURN TO AUTHORIZATION</button></div>}
+                {draft ? <><p className="mt-5 text-sm leading-6 text-[#afb1c9]">{banProfile?.canPrepareReview ? "Review the draft for accuracy, then personally submit it only through the in-app review route or official support path available for your account. Blaze Tech cannot send it or affect the outcome." : "This matched official workflow is based on the category you selected. Follow the listed steps and official documentation rather than pursuing third-party removal services."}</p><pre className="draft-output mt-7 whitespace-pre-wrap">{draft}</pre>{banProfile?.canPrepareReview && <div className="handoff-note"><ShieldCheck size={17} /><p><strong>Submission stays in your control.</strong> WhatsApp’s published guidance says outside contact does not expedite its review. Blaze Tech opens official guidance or an unaddressed email draft only after you choose an action.</p></div>}<div className="form-actions flex-wrap"><button type="button" onClick={() => setActiveStep(3)} className="back-button"><ChevronLeft size={16} /> EDIT STATUS</button><div className="flex flex-wrap gap-3"><button type="button" onClick={copyDraft} className="quiet-button"><Clipboard size={16} /> COPY {banProfile?.canPrepareReview ? "DRAFT" : "STEPS"}</button>{banProfile?.canPrepareReview && <button type="button" onClick={openReviewEmail} className="quiet-button"><Mail size={16} /> OPEN EMAIL DRAFT</button>}<button type="button" onClick={() => setHandoffOpen(true)} className="neon-button">OFFICIAL GUIDANCE <ExternalLink size={15} /></button></div></div></> : <div className="empty-draft"><TriangleAlert size={24} /><p>No guidance is available yet. Complete the authorization step to continue.</p><button type="button" onClick={() => setActiveStep(3)} className="quiet-button">RETURN TO AUTHORIZATION</button></div>}
               </section>}
             </div>
             <button className="reset-link" type="button" onClick={resetCase}><RefreshCcw size={14} /> Clear all local case data</button>
@@ -272,6 +291,7 @@ export default function Home() {
         </div>
       </section>
       </main>
+      {handoffOpen && <div className="handoff-dialog-backdrop" role="presentation"><section className="handoff-dialog" role="dialog" aria-modal="true" aria-labelledby="handoff-title" aria-describedby="handoff-description"><button type="button" className="dialog-close" onClick={() => setHandoffOpen(false)} aria-label="Close official support handoff"><X size={18} /></button><span className="intel-kicker">USER-CONFIRMED HANDOFF</span><h2 id="handoff-title">OPEN OFFICIAL WHATSAPP GUIDANCE</h2><p id="handoff-description">This opens the official guidance for your selected account status in a new tab. It will not send your draft, submit an appeal, or guarantee that WhatsApp reviews the account.</p><div className="handoff-dialog-actions"><button type="button" className="quiet-button" onClick={() => setHandoffOpen(false)}>CANCEL</button><button type="button" className="neon-button" onClick={openOfficialGuidance}>I UNDERSTAND — CONTINUE <Send size={15} /></button></div></section></div>}
     </>
   );
 }
