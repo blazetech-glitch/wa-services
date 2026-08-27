@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { type AppealCase, createAppealDraft, normalizePhoneNumber, validateAppealCase } from "@/lib/appeal";
+import WelcomeScreen from "@/components/WelcomeScreen";
 
 const initialCase: AppealCase = {
   phoneNumber: "",
@@ -43,6 +44,7 @@ function HudCorners() {
 }
 
 export default function Home() {
+  const [welcomeVisible, setWelcomeVisible] = useState(true);
   const [activeStep, setActiveStep] = useState(1);
   const [caseData, setCaseData] = useState<AppealCase>(initialCase);
   const [draft, setDraft] = useState("");
@@ -100,7 +102,9 @@ export default function Home() {
   };
 
   return (
-    <main className="min-h-screen overflow-hidden bg-[#030308] text-[#f7f7ff] selection:bg-[#ff2fb3] selection:text-black">
+    <>
+      {welcomeVisible && <WelcomeScreen onComplete={() => setWelcomeVisible(false)} />}
+      <main className="min-h-screen overflow-hidden bg-[#030308] text-[#f7f7ff] selection:bg-[#ff2fb3] selection:text-black">
       <div className="cyber-grid" aria-hidden="true" />
       <div className="scanline-overlay" aria-hidden="true" />
 
@@ -248,6 +252,7 @@ export default function Home() {
           <div className="footer-line"><span>BLAZE TECH / 2026</span><span>LOCAL DRAFTING · HUMAN REVIEW · RESPONSIBLE USE</span></div>
         </div>
       </section>
-    </main>
+      </main>
+    </>
   );
 }

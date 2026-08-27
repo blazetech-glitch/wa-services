@@ -9,4 +9,7 @@
 - [x] Add production-ready Render, Heroku-compatible, and generic Node.js deployment configuration and documentation.
 - [x] Add and run Vitest coverage for appeal-draft generation and its safety boundaries.
 - [x] Run type, build, visual, and responsive checks; fix any defects found.
-- [ ] Create a final project checkpoint and push a repository if authenticated access is available.
+- [x] Create the final project checkpoint; repository push is pending user export because authenticated GitHub integration is unavailable in this session.
+- [x] Add a cinematic welcome page with an animated secure-system initialization sequence and a reduced-motion alternative.
+- [x] Create a high-impact welcome-to-workspace transition that clearly presents the tool’s legitimate, privacy-first product boundaries.
+- [x] Test the welcome experience across desktop and mobile viewports, then save an updated checkpoint.
