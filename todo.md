@@ -13,3 +13,6 @@
 - [x] Add a cinematic welcome page with an animated secure-system initialization sequence and a reduced-motion alternative.
 - [x] Create a high-impact welcome-to-workspace transition that clearly presents the tool’s legitimate, privacy-first product boundaries.
 - [x] Test the welcome experience across desktop and mobile viewports, then save an updated checkpoint.
+- [x] Expand the case builder with clear, user-selectable WhatsApp ban and restriction categories.
+- [x] Tailor the local support-request draft, official next steps, and recovery checklist to the chosen category without automating or bypassing enforcement.
+- [x] Test category-specific drafts, safety limits, and responsive usability, then save an updated checkpoint.

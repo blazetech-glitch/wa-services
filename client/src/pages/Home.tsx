@@ -17,7 +17,7 @@ import {
   Zap,
 } from "lucide-react";
 import { toast } from "sonner";
-import { type AppealCase, createAppealDraft, normalizePhoneNumber, validateAppealCase } from "@/lib/appeal";
+import { BAN_PROFILES, type AppealCase, type BanType, createAppealDraft, createNextStepSummary, getBanProfile, normalizePhoneNumber, validateAppealCase } from "@/lib/appeal";
 import WelcomeScreen from "@/components/WelcomeScreen";
 
 const initialCase: AppealCase = {
@@ -31,13 +31,6 @@ const initialCase: AppealCase = {
 };
 
 const steps = ["Account", "Context", "Authorization", "Draft"];
-
-const recoverySteps = [
-  "Open WhatsApp and use the in-app review option, when it is available for your account.",
-  "Use the official WhatsApp Help Center or contact page, and submit only accurate account information.",
-  "Keep your request concise and factual. Do not send repeated or conflicting appeals.",
-  "Review WhatsApp’s policies before resuming activity, and avoid automation, bulk messaging, impersonation, or other prohibited conduct.",
-];
 
 function HudCorners() {
   return <span aria-hidden="true" className="hud-corners" />;
@@ -53,6 +46,8 @@ export default function Home() {
   const progress = `${(activeStep / steps.length) * 100}%`;
   const authorizationComplete = caseData.isAccountOwner && caseData.informationAccurate && caseData.understandsLimits;
   const characterCount = useMemo(() => caseData.details.trim().length, [caseData.details]);
+  const banProfile = getBanProfile(caseData.incidentType);
+  const requiresCaseDetails = banProfile?.requiresCaseDetails ?? false;
 
   const updateField = <K extends keyof AppealCase>(field: K, value: AppealCase[K]) => {
     setCaseData((previous) => ({ ...previous, [field]: value }));
@@ -61,7 +56,7 @@ export default function Home() {
 
   const validateStep = (step: number) => {
     const allErrors = validateAppealCase(caseData);
-    const required = step === 1 ? ["phoneNumber", "incidentType"] : step === 2 ? ["occurredWhen", "details"] : ["understandsLimits"];
+    const required = step === 1 ? (requiresCaseDetails ? ["phoneNumber", "incidentType"] : ["incidentType"]) : step === 2 && requiresCaseDetails ? ["occurredWhen", "details"] : step === 3 ? ["understandsLimits"] : [];
     const stepErrors = Object.fromEntries(Object.entries(allErrors).filter(([key]) => required.includes(key))) as Partial<Record<keyof AppealCase, string>>;
     setErrors(stepErrors);
     return Object.keys(stepErrors).length === 0;
@@ -69,7 +64,7 @@ export default function Home() {
 
   const goNext = () => {
     if (!validateStep(activeStep)) return;
-    setActiveStep((current) => Math.min(current + 1, 4));
+    setActiveStep((current) => current === 1 && !requiresCaseDetails ? 3 : Math.min(current + 1, 4));
   };
 
   const createDraft = () => {
@@ -79,9 +74,10 @@ export default function Home() {
       toast.error("Complete the required fields before generating a draft.");
       return;
     }
-    setDraft(createAppealDraft(caseData));
+    const output = banProfile?.canPrepareReview ? createAppealDraft(caseData) : createNextStepSummary(caseData);
+    setDraft(output);
     setActiveStep(4);
-    toast.success("Your local support-request draft is ready.");
+    toast.success(banProfile?.canPrepareReview ? "Your local support-request draft is ready." : "Your category-specific official next steps are ready.");
   };
 
   const copyDraft = async () => {
@@ -196,19 +192,25 @@ export default function Home() {
               {activeStep === 1 && <section aria-labelledby="account-step-title">
                 <div className="form-title"><span className="form-number">01</span><div><p className="micro-label">ESSENTIAL ACCOUNT DATA</p><h3 id="account-step-title">Identify the affected account</h3></div></div>
                 <div className="mt-8 grid gap-6 md:grid-cols-2">
-                  <label className="field-group"><span>WhatsApp number <em>required</em></span><input inputMode="tel" autoComplete="tel" placeholder="+1 555 010 2020" value={caseData.phoneNumber} onChange={(event) => updateField("phoneNumber", normalizePhoneNumber(event.target.value))} aria-invalid={Boolean(errors.phoneNumber)} aria-describedby={errors.phoneNumber ? "phone-error" : undefined} />{errors.phoneNumber && <small id="phone-error" className="field-error">{errors.phoneNumber}</small>}<small>International format only. Do not enter a verification code.</small></label>
-                  <label className="field-group"><span>What do you see? <em>required</em></span><select value={caseData.incidentType} onChange={(event) => updateField("incidentType", event.target.value)} aria-invalid={Boolean(errors.incidentType)}><option value="">Select account status</option><option value="suspended account">Account suspended</option><option value="disabled account">Account disabled</option><option value="restricted account">Account restricted</option><option value="other">Other account access issue</option></select>{errors.incidentType && <small className="field-error">{errors.incidentType}</small>}</label>
+                  <label className="field-group"><span>WhatsApp number {requiresCaseDetails ? <em>required</em> : <em>optional</em>}</span><input inputMode="tel" autoComplete="tel" placeholder="+1 555 010 2020" value={caseData.phoneNumber} onChange={(event) => updateField("phoneNumber", normalizePhoneNumber(event.target.value))} aria-invalid={Boolean(errors.phoneNumber)} aria-describedby={errors.phoneNumber ? "phone-error" : undefined} />{errors.phoneNumber && <small id="phone-error" className="field-error">{errors.phoneNumber}</small>}<small>{requiresCaseDetails ? "International format only. Do not enter a verification code." : "This category does not require a number for local guidance."}</small></label>
+                  <div className="field-group"><span>Workflow fit</span><div className="workflow-readout"><span className={banProfile?.canPrepareReview ? "readout-status is-review" : "readout-status"}>{banProfile?.canPrepareReview ? "REVIEW MAY BE AVAILABLE" : "GUIDANCE ONLY"}</span><small>{banProfile ? banProfile.actionLabel : "Choose the exact in-app message below."}</small></div></div>
                 </div>
+                <fieldset className="ban-type-fieldset mt-7" aria-describedby={errors.incidentType ? "ban-type-error" : "ban-type-note"}>
+                  <legend>Which in-app message or account status best matches? <em>required</em></legend>
+                  <p id="ban-type-note">Select the closest status you actually see. Blaze Tech uses this only to show the matching official next step; it cannot diagnose or remove a ban.</p>
+                  <div className="ban-type-grid">{BAN_PROFILES.map((profile) => <label className={`ban-type-card ${caseData.incidentType === profile.id ? "is-selected" : ""}`} key={profile.id}><input type="radio" name="ban-type" value={profile.id} checked={caseData.incidentType === profile.id} onChange={() => updateField("incidentType", profile.id as BanType)} /><span className="ban-type-radio" /><span><strong>{profile.shortLabel}</strong><small>{profile.description}</small></span>{profile.canPrepareReview && <i>REVIEW</i>}</label>)}</div>
+                  {errors.incidentType && <small id="ban-type-error" className="field-error">{errors.incidentType}</small>}
+                </fieldset>
+                {banProfile && <aside className="ban-profile-intel mt-7"><span className="intel-kicker">MATCHED OFFICIAL PATH</span><div><div><h4>{banProfile.actionLabel}</h4><p>{banProfile.actionSummary}</p></div><a className="quiet-button" href={banProfile.helpUrl} target="_blank" rel="noreferrer">OPEN GUIDANCE <ExternalLink size={15} /></a></div></aside>}
                 <div className="form-actions"><span>Step 1 of 3</span><button type="button" onClick={goNext} className="neon-button">CONTINUE <ArrowRight size={16} /></button></div>
               </section>}
 
               {activeStep === 2 && <section aria-labelledby="context-step-title">
                 <div className="form-title"><span className="form-number">02</span><div><p className="micro-label">FACTUAL CONTEXT</p><h3 id="context-step-title">Describe the issue without secrets</h3></div></div>
-                <div className="mt-8 grid gap-6">
+                {requiresCaseDetails ? <><div className="mt-8 grid gap-6">
                   <label className="field-group"><span>When did this begin? <em>required</em></span><input placeholder="e.g., 12 August 2026 or last week" value={caseData.occurredWhen} onChange={(event) => updateField("occurredWhen", event.target.value)} aria-invalid={Boolean(errors.occurredWhen)} />{errors.occurredWhen && <small className="field-error">{errors.occurredWhen}</small>}</label>
                   <label className="field-group"><span>Brief factual summary <em>required</em></span><textarea maxLength={800} rows={6} placeholder="Explain what happened, when, and any relevant account context. Do not include passwords, codes, or private account secrets." value={caseData.details} onChange={(event) => updateField("details", event.target.value)} aria-invalid={Boolean(errors.details)} aria-describedby="details-note" />{errors.details && <small className="field-error">{errors.details}</small>}<small id="details-note" className="flex justify-between gap-4"><span>No credentials, OTPs, screenshots, or verification codes.</span><span>{characterCount}/800</span></small></label>
-                </div>
-                <div className="form-actions"><button type="button" onClick={() => setActiveStep(1)} className="back-button"><ChevronLeft size={16} /> BACK</button><button type="button" onClick={goNext} className="neon-button">CONTINUE <ArrowRight size={16} /></button></div>
+                </div><div className="form-actions"><button type="button" onClick={() => setActiveStep(1)} className="back-button"><ChevronLeft size={16} /> BACK</button><button type="button" onClick={goNext} className="neon-button">CONTINUE <ArrowRight size={16} /></button></div></> : <><div className="category-guidance-panel mt-8"><ShieldCheck size={22} /><div><p className="micro-label">NO CASE NARRATIVE REQUIRED</p><h4>{banProfile?.actionLabel}</h4><p>{banProfile?.actionSummary}</p><ol>{banProfile?.checklist.map((item, index) => <li key={item}><span>0{index + 1}</span>{item}</li>)}</ol></div></div><div className="form-actions"><button type="button" onClick={() => setActiveStep(1)} className="back-button"><ChevronLeft size={16} /> CHANGE STATUS</button><button type="button" onClick={goNext} className="neon-button">CONTINUE <ArrowRight size={16} /></button></div></>}
               </section>}
 
               {activeStep === 3 && <section aria-labelledby="authorization-step-title">
@@ -222,12 +224,12 @@ export default function Home() {
                 </div>
                 {errors.understandsLimits && <p className="field-error mt-4">{errors.understandsLimits}</p>}
                 <div className="privacy-notice mt-8"><LockKeyhole size={18} /><p><strong>Privacy safeguard:</strong> the appeal draft is generated locally in your browser. Blaze Tech does not ask for account passwords, verification codes, backup files, or access to your account.</p></div>
-                <div className="form-actions"><button type="button" onClick={() => setActiveStep(2)} className="back-button"><ChevronLeft size={16} /> BACK</button><button type="button" onClick={createDraft} disabled={!authorizationComplete} className="neon-button disabled:cursor-not-allowed disabled:opacity-40">GENERATE DRAFT <Sparkles size={16} /></button></div>
+                <div className="form-actions"><button type="button" onClick={() => setActiveStep(requiresCaseDetails ? 2 : 1)} className="back-button"><ChevronLeft size={16} /> BACK</button><button type="button" onClick={createDraft} disabled={!authorizationComplete} className="neon-button disabled:cursor-not-allowed disabled:opacity-40">{banProfile?.canPrepareReview ? "GENERATE DRAFT" : "SHOW NEXT STEPS"} <Sparkles size={16} /></button></div>
               </section>}
 
               {activeStep === 4 && <section aria-labelledby="draft-step-title">
                 <div className="form-title"><span className="form-number">04</span><div><p className="micro-label">LOCAL DRAFT OUTPUT</p><h3 id="draft-step-title">Review before you contact support</h3></div></div>
-                {draft ? <><p className="mt-5 text-sm leading-6 text-[#afb1c9]">Read this for accuracy, revise it as needed, then submit it through WhatsApp’s official support channels. Blaze Tech cannot send it for you.</p><pre className="draft-output mt-7 whitespace-pre-wrap">{draft}</pre><div className="form-actions flex-wrap"><button type="button" onClick={() => setActiveStep(3)} className="back-button"><ChevronLeft size={16} /> EDIT DETAILS</button><div className="flex flex-wrap gap-3"><button type="button" onClick={copyDraft} className="quiet-button"><Clipboard size={16} /> COPY DRAFT</button><a className="neon-button" href="https://www.whatsapp.com/contact/" target="_blank" rel="noreferrer">OFFICIAL CONTACT <ExternalLink size={15} /></a></div></div></> : <div className="empty-draft"><TriangleAlert size={24} /><p>No draft is available yet. Complete the authorization step to generate one.</p><button type="button" onClick={() => setActiveStep(3)} className="quiet-button">RETURN TO AUTHORIZATION</button></div>}
+                {draft ? <><p className="mt-5 text-sm leading-6 text-[#afb1c9]">{banProfile?.canPrepareReview ? "Read this for accuracy, then use it only in the review route that WhatsApp makes available for your number. Blaze Tech cannot send it for you." : "This matched official workflow is based on the category you selected. Follow the listed steps and official documentation rather than pursuing third-party removal services."}</p><pre className="draft-output mt-7 whitespace-pre-wrap">{draft}</pre><div className="form-actions flex-wrap"><button type="button" onClick={() => setActiveStep(3)} className="back-button"><ChevronLeft size={16} /> EDIT STATUS</button><div className="flex flex-wrap gap-3"><button type="button" onClick={copyDraft} className="quiet-button"><Clipboard size={16} /> COPY {banProfile?.canPrepareReview ? "DRAFT" : "STEPS"}</button><a className="neon-button" href={banProfile?.helpUrl ?? "https://faq.whatsapp.com/"} target="_blank" rel="noreferrer">OFFICIAL GUIDANCE <ExternalLink size={15} /></a></div></div></> : <div className="empty-draft"><TriangleAlert size={24} /><p>No guidance is available yet. Complete the authorization step to continue.</p><button type="button" onClick={() => setActiveStep(3)} className="quiet-button">RETURN TO AUTHORIZATION</button></div>}
               </section>}
             </div>
             <button className="reset-link" type="button" onClick={resetCase}><RefreshCcw size={14} /> Clear all local case data</button>
@@ -237,8 +239,8 @@ export default function Home() {
 
       <section id="recovery" className="relative z-10 py-16 sm:py-24">
         <div className="container grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:items-start">
-          <div><div className="eyebrow">LEGITIMATE RECOVERY PATH</div><h2 className="font-display mt-4 text-4xl font-black tracking-[-0.05em] text-white">KEEP THE REQUEST CLEAN.</h2><p className="mt-5 max-w-md text-base leading-7 text-[#afb1c9]">Use official WhatsApp channels and one clear, accurate request. A thoughtful approach protects your account and reduces unnecessary repeat contact.</p><a href="https://faq.whatsapp.com/" target="_blank" rel="noreferrer" className="quiet-button mt-7">OPEN HELP CENTER <ExternalLink size={16} /></a></div>
-          <ol className="recovery-list">{recoverySteps.map((step, index) => <li key={step}><span>0{index + 1}</span><p>{step}</p><CheckCircle2 size={19} /></li>)}</ol>
+          <div><div className="eyebrow">OFFICIAL NEXT-STEP GUIDE</div><h2 className="font-display mt-4 text-4xl font-black tracking-[-0.05em] text-white">{banProfile ? banProfile.shortLabel.toUpperCase() : "CHOOSE THE EXACT STATUS."}</h2><p className="mt-5 max-w-md text-base leading-7 text-[#afb1c9]">{banProfile ? banProfile.actionSummary : "Choose the closest in-app message in the case builder. Each category shows an official, practical recovery route without promises or shortcuts."}</p><a href={banProfile?.helpUrl ?? "https://faq.whatsapp.com/"} target="_blank" rel="noreferrer" className="quiet-button mt-7">OPEN OFFICIAL GUIDANCE <ExternalLink size={16} /></a></div>
+          <ol className="recovery-list">{(banProfile?.checklist ?? ["Open WhatsApp and identify the exact in-app account-status message.", "Choose the closest category in the guided case builder above.", "Use the official guidance linked for that category.", "Avoid any service that claims it can remove bans or needs account secrets."]).map((step, index) => <li key={step}><span>0{index + 1}</span><p>{step}</p><CheckCircle2 size={19} /></li>)}</ol>
         </div>
       </section>
 

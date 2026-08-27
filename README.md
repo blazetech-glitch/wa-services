@@ -13,6 +13,20 @@ The user experience intentionally asks only for an affected phone number, the ob
 | Reminds users to keep requests factual and policy-aligned. | Requests passwords, verification codes, backup files, or device access. |
 | Clears in-memory case information when the user resets or closes the page. | Retains user-submitted appeal details in application storage. |
 
+## Ban categories and practical behavior
+
+The case builder now asks the user to select the **exact type of in-app status** before it requests case details. This prevents the tool from presenting a generic appeal message for statuses that WhatsApp says are handled automatically, such as temporary bans and restrictions. When an in-app review may be available, Blaze Tech creates only a local draft; the user must still submit it through the official route shown in WhatsApp.
+
+| Selected status | What Blaze Tech does | Official route |
+| --- | --- | --- |
+| Account banned with **Request review** shown | Collects concise case facts and creates a local review draft. | WhatsApp says to use the in-app Request review option; no option means the ban is final and cannot be appealed.[3] |
+| Temporarily banned | Provides a no-draft recovery checklist. | Move to the official app, stop scraping or automation, and wait for the temporary status to end.[4] |
+| Account restricted | Provides a no-draft recovery checklist. | WhatsApp says restrictions end automatically after the allocated time.[5] |
+| Unofficial app warning or ban | Provides a no-draft cleanup checklist. | Uninstall the unofficial app and install the official WhatsApp or WhatsApp Business app.[6] |
+| Newly acquired number | Creates a local review draft tailored to the current holder. | Use the in-app Request review option if shown.[7] |
+| WhatsApp Business app or Business Platform enforcement | Creates a local business-context draft and links to the matching official policy route. | Use the review path in the Business app if offered, or the official Business Platform policy-enforcement guidance.[8] |
+| No Request review option / final ban | Provides a no-draft final-status checklist. | Do not attempt to bypass the decision or use third-party “unban” services.[3] |
+
 ## Local development
 
 Use Node.js 22 and pnpm 10 to match the project’s declared runtime. Install dependencies and start the development server with the following commands:
@@ -79,3 +93,9 @@ Before any future change that introduces sign-in, databases, uploads, analytics,
 
 [1]: https://render.com/docs/web-services "Render — Web Services"
 [2]: https://devcenter.heroku.com/articles/deploying-nodejs "Heroku — Deploying Node.js Apps"
+[3]: https://faq.whatsapp.com/465883178708358 "WhatsApp Help Center — About account bans"
+[4]: https://faq.whatsapp.com/1848531392146538 "WhatsApp Help Center — About temporarily banned accounts"
+[5]: https://faq.whatsapp.com/717472490411581 "WhatsApp Help Center — About restricted accounts"
+[6]: https://faq.whatsapp.com/1064395290901991 "WhatsApp Help Center — About account bans for unofficial apps"
+[7]: https://faq.whatsapp.com/857670441897710 "WhatsApp Help Center — About account bans for previously owned phone numbers"
+[8]: https://faq.whatsapp.com/723378546580115 "WhatsApp Help Center — About account bans on the WhatsApp Business app"

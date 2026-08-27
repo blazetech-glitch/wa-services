@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { containsRestrictedData, createAppealDraft, validateAppealCase } from "./appeal";
+import { createAppealDraft, createNextStepSummary, getBanProfile, validateAppealCase } from "./appeal";
 
 const validCase = {
   phoneNumber: "+1 555 010 2020",
-  incidentType: "suspended account",
+  incidentType: "review-available" as const,
   occurredWhen: "12 August 2026",
   details: "My account was restricted unexpectedly after normal personal messaging activity.",
   isAccountOwner: true,
@@ -11,23 +11,33 @@ const validCase = {
   understandsLimits: true,
 };
 
-describe("appeal draft safeguards", () => {
-  it("creates a factual review request for an authorized, complete case", () => {
+describe("appeal drafting safeguards and ban categories", () => {
+  it("creates a factual review request only for an in-app review-eligible case", () => {
     const draft = createAppealDraft(validCase);
 
     expect(draft).toContain("Request for review");
     expect(draft).toContain("+1 555 010 2020");
-    expect(draft).toContain("must enforce its Terms of Service");
+    expect(draft).toContain("Request review appears");
   });
 
-  it("does not accept secrets or verification codes in the case narrative", () => {
-    expect(containsRestrictedData("My OTP is 123456")).toBe(true);
-    expect(validateAppealCase({ ...validCase, details: "My verification code is 123456 and I need help immediately." }).details).toContain("remove passwords");
+  it("does not accept secrets or verification codes in an appeal narrative", () => {
+    const errors = validateAppealCase({ ...validCase, details: "My verification code is 123456 and I need help immediately." });
+
+    expect(errors.details).toContain("remove passwords");
     expect(() => createAppealDraft({ ...validCase, details: "My password is a private secret value." })).toThrow("restricted data");
   });
 
-  it("requires account-holder authorization", () => {
-    const errors = validateAppealCase({ ...validCase, isAccountOwner: false });
+  it("provides official next steps instead of a review draft for restricted accounts", () => {
+    const restrictedCase = { ...validCase, incidentType: "restricted-account" as const, phoneNumber: "", occurredWhen: "", details: "" };
+    const summary = createNextStepSummary(restrictedCase);
+
+    expect(getBanProfile("restricted-account")?.canPrepareReview).toBe(false);
+    expect(summary).toContain("Wait for the restriction to expire");
+    expect(() => createAppealDraft(restrictedCase)).toThrow("does not support");
+  });
+
+  it("requires account-holder authorization even when only guidance is appropriate", () => {
+    const errors = validateAppealCase({ ...validCase, incidentType: "temporary-ban", phoneNumber: "", occurredWhen: "", details: "", isAccountOwner: false });
     expect(errors.understandsLimits).toContain("Confirm all three");
   });
 });
