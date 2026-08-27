@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createAppealDraft, createNextStepSummary, getBanProfile, validateAppealCase } from "./appeal";
+import { createAppealDraft, createNextStepSummary, getBanProfile, getStatusCheckResult, validateAppealCase } from "./appeal";
 
 const validCase = {
   phoneNumber: "+1 555 010 2020",
@@ -39,5 +39,15 @@ describe("appeal drafting safeguards and ban categories", () => {
   it("requires account-holder authorization even when only guidance is appropriate", () => {
     const errors = validateAppealCase({ ...validCase, incidentType: "temporary-ban", phoneNumber: "", occurredWhen: "", details: "", isAccountOwner: false });
     expect(errors.understandsLimits).toContain("Confirm all three");
+  });
+
+  it("classifies the user-selected in-app status locally without claiming to probe an account", () => {
+    const activeResult = getStatusCheckResult("active");
+    const temporaryBanResult = getStatusCheckResult("temporary-ban");
+
+    expect(activeResult?.isActiveObservation).toBe(true);
+    expect(activeResult?.summary).toContain("does not contact WhatsApp");
+    expect(temporaryBanResult?.profile?.canPrepareReview).toBe(false);
+    expect(temporaryBanResult?.summary).toContain("official app");
   });
 });

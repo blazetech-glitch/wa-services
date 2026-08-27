@@ -17,7 +17,7 @@ import {
   Zap,
 } from "lucide-react";
 import { toast } from "sonner";
-import { BAN_PROFILES, type AppealCase, type BanType, createAppealDraft, createNextStepSummary, getBanProfile, normalizePhoneNumber, validateAppealCase } from "@/lib/appeal";
+import { BAN_PROFILES, STATUS_CHECK_OPTIONS, type AppealCase, type BanType, type StatusCheckId, createAppealDraft, createNextStepSummary, getBanProfile, getStatusCheckResult, normalizePhoneNumber, validateAppealCase } from "@/lib/appeal";
 import WelcomeScreen from "@/components/WelcomeScreen";
 
 const initialCase: AppealCase = {
@@ -39,6 +39,7 @@ function HudCorners() {
 export default function Home() {
   const [welcomeVisible, setWelcomeVisible] = useState(true);
   const [activeStep, setActiveStep] = useState(1);
+  const [statusCheck, setStatusCheck] = useState<StatusCheckId | "">("");
   const [caseData, setCaseData] = useState<AppealCase>(initialCase);
   const [draft, setDraft] = useState("");
   const [errors, setErrors] = useState<Partial<Record<keyof AppealCase, string>>>({});
@@ -48,6 +49,7 @@ export default function Home() {
   const characterCount = useMemo(() => caseData.details.trim().length, [caseData.details]);
   const banProfile = getBanProfile(caseData.incidentType);
   const requiresCaseDetails = banProfile?.requiresCaseDetails ?? false;
+  const statusResult = getStatusCheckResult(statusCheck);
 
   const updateField = <K extends keyof AppealCase>(field: K, value: AppealCase[K]) => {
     setCaseData((previous) => ({ ...previous, [field]: value }));
@@ -97,9 +99,15 @@ export default function Home() {
     toast.message("Local case details cleared.");
   };
 
+  const useMatchedStatus = () => {
+    if (!statusResult?.profile) return;
+    updateField("incidentType", statusResult.profile.id);
+    setActiveStep(1);
+    document.getElementById("builder")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
   return (
     <>
-      {welcomeVisible && <WelcomeScreen onComplete={() => setWelcomeVisible(false)} />}
       <main className="min-h-screen overflow-hidden bg-[#030308] text-[#f7f7ff] selection:bg-[#ff2fb3] selection:text-black">
       <div className="cyber-grid" aria-hidden="true" />
       <div className="scanline-overlay" aria-hidden="true" />
@@ -114,11 +122,12 @@ export default function Home() {
             </span>
           </a>
           <div className="hidden items-center gap-7 text-xs font-semibold tracking-[0.14em] text-[#c0c4db] md:flex">
+            <a className="nav-link" href="#checker">CHECK STATUS</a>
             <a className="nav-link" href="#builder">BUILD REQUEST</a>
             <a className="nav-link" href="#recovery">RECOVERY GUIDE</a>
             <a className="nav-link" href="#safety">SAFETY</a>
           </div>
-          <a href="#builder" className="neon-button neon-button-small"><Sparkles size={14} /> START REVIEW</a>
+          <a href="#checker" className="neon-button neon-button-small"><Sparkles size={14} /> CHECK STATUS</a>
         </nav>
       </header>
 
@@ -134,7 +143,7 @@ export default function Home() {
               Blaze Tech helps account holders prepare a concise, policy-aligned support request and follow legitimate recovery steps. It never bypasses enforcement, automates appeals, or promises a reversal.
             </p>
             <div className="mt-9 flex flex-wrap gap-3">
-              <a href="#builder" className="neon-button"><FileText size={17} /> BUILD MY REQUEST <ArrowRight size={17} /></a>
+              <a href="#checker" className="neon-button"><FileText size={17} /> CHECK MY STATUS <ArrowRight size={17} /></a>
               <a href="#safety" className="quiet-button"><LockKeyhole size={16} /> PRIVACY FIRST</a>
             </div>
             <div className="mt-10 grid max-w-2xl grid-cols-1 gap-3 sm:grid-cols-3">
@@ -147,6 +156,7 @@ export default function Home() {
           <div className="relative mx-auto w-full max-w-lg">
             <div className="signal-orb signal-orb-cyan" aria-hidden="true" />
             <div className="signal-orb signal-orb-pink" aria-hidden="true" />
+            {welcomeVisible && <WelcomeScreen onComplete={() => setWelcomeVisible(false)} />}
             <div className="system-card hero-system-card">
               <HudCorners />
               <div className="flex items-start justify-between gap-4">
@@ -165,6 +175,13 @@ export default function Home() {
               </div>
             </div>
           </div>
+        </div>
+      </section>
+
+      <section id="checker" className="relative z-10 border-y border-white/10 bg-[#05050f]/85 py-14 sm:py-20">
+        <div className="container grid gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:items-start">
+          <div><div className="eyebrow">LOCAL STATUS CHECKER</div><h2 className="font-display mt-4 text-4xl font-black tracking-[-0.05em] text-white">MATCH WHAT YOU SEE.</h2><p className="mt-5 max-w-md text-base leading-7 text-[#afb1c9]">Select the exact in-app message or your own observed account state. This checker does not connect to WhatsApp, query any phone number, or access your account.</p><div className="checker-boundary mt-7"><ShieldCheck size={18} /><p><strong>Private by design:</strong> this is a local message-to-guidance matcher, not an account lookup tool.</p></div></div>
+          <div className="system-card status-checker-card"><HudCorners /><fieldset className="status-checker-fieldset"><legend>What does WhatsApp show on the affected account?</legend><p>Choose only an observation you can see yourself in the official app. Do not enter a number, password, or verification code.</p><div className="status-check-options">{STATUS_CHECK_OPTIONS.map((option) => <label className={`status-check-option ${statusCheck === option.id ? "is-selected" : ""}`} key={option.id}><input type="radio" name="status-check" checked={statusCheck === option.id} onChange={() => setStatusCheck(option.id)} /><span className="status-check-radio" /><span><strong>{option.label}</strong><small>{option.detail}</small></span></label>)}</div></fieldset>{statusResult && <aside className={`status-check-result ${statusResult.isActiveObservation ? "is-active" : ""}`} aria-live="polite"><div><span className="intel-kicker">{statusResult.isActiveObservation ? "LOCAL STATUS RESULT" : "MATCHED OFFICIAL PATH"}</span><h3>{statusResult.title}</h3><p>{statusResult.summary}</p></div>{statusResult.profile ? <div className="status-result-actions"><a className="quiet-button" href={statusResult.profile.helpUrl} target="_blank" rel="noreferrer">OFFICIAL GUIDANCE <ExternalLink size={15} /></a><button type="button" onClick={useMatchedStatus} className="neon-button">USE IN BUILDER <ArrowRight size={15} /></button></div> : <a className="quiet-button mt-5" href="https://faq.whatsapp.com/" target="_blank" rel="noreferrer">OPEN HELP CENTER <ExternalLink size={15} /></a>}</aside>}</div>
         </div>
       </section>
 

@@ -16,3 +16,7 @@
 - [x] Expand the case builder with clear, user-selectable WhatsApp ban and restriction categories.
 - [x] Tailor the local support-request draft, official next steps, and recovery checklist to the chosen category without automating or bypassing enforcement.
 - [x] Test category-specific drafts, safety limits, and responsive usability, then save an updated checkpoint.
+- [x] Add a privacy-safe manual status checker that classifies only the account holder’s selected in-app WhatsApp notice and never probes phone numbers or WhatsApp systems.
+- [x] Show active-account guidance and category-specific official next steps from the status checker.
+- [x] Embed the compact classic centered rotating loader within the hero area rather than fixed over the viewport, while retaining its reduced-motion fallback.
+- [x] Re-test the embedded loader, status-checker classification, accessibility, and responsive presentation, then save an updated checkpoint.

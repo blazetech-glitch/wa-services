@@ -22,6 +22,16 @@ export type BanProfile = {
   checklist: string[];
 };
 
+export type StatusCheckId = "active" | BanType;
+
+export type StatusCheckResult = {
+  id: StatusCheckId;
+  title: string;
+  summary: string;
+  profile?: BanProfile;
+  isActiveObservation: boolean;
+};
+
 export type AppealCase = {
   phoneNumber: string;
   incidentType: BanType | "";
@@ -147,6 +157,33 @@ const restrictedDataPattern = /\b(password|passcode|verification\s*code|security
 
 export function getBanProfile(incidentType: AppealCase["incidentType"]) {
   return BAN_PROFILES.find((profile) => profile.id === incidentType);
+}
+
+export const STATUS_CHECK_OPTIONS: Array<{ id: StatusCheckId; label: string; detail: string }> = [
+  { id: "active", label: "My account opens normally and I can message new contacts", detail: "Use this only if there is no account-status warning in WhatsApp." },
+  ...BAN_PROFILES.map((profile) => ({ id: profile.id, label: profile.label, detail: profile.description })),
+];
+
+export function getStatusCheckResult(statusId: StatusCheckId | ""): StatusCheckResult | undefined {
+  if (!statusId) return undefined;
+  if (statusId === "active") {
+    return {
+      id: "active",
+      title: "No restriction indicated by your selection",
+      summary: "This local checker does not contact WhatsApp or validate a phone number. Based on your own selection, no ban or restriction is indicated. Keep using the official app and follow WhatsApp’s policies.",
+      isActiveObservation: true,
+    };
+  }
+
+  const profile = getBanProfile(statusId);
+  if (!profile) return undefined;
+  return {
+    id: statusId,
+    title: profile.shortLabel,
+    summary: profile.actionSummary,
+    profile,
+    isActiveObservation: false,
+  };
 }
 
 export function containsRestrictedData(value: string) {
